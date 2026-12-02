@@ -25,7 +25,7 @@ This guide provides a comprehensive breakdown of every button, chip, and interac
 | `🔍 Search` | `__search_prompt__` | Takes the query typed in the input box and runs an online search via DuckDuckGo. |
 | `📁 Files` | `show demo files` | Safely lists all files residing inside the isolated `demo_sandbox/` workspace. |
 | `❓ Help` | `help` | Prints the complete guide of safe commands supported by the Demo Edition. |
-| `⚙ Settings` | `my facts` | Shows the local semantic memory facts known to Raphael. |
+| `🧠 Memory` | `my facts` | Shows the local facts and preferences saved in Raphael's memory. |
 
 ---
 
@@ -64,7 +64,7 @@ One-click command shortcuts for rapid testing:
 - **`search web`**: Triggers live web search mode.
 - **`system status`**: Instant telemetry diagnostics readout.
 - **`show demo files`**: Safe listing of items in the isolated workspace.
-- **`summarize note`**: Reads and summarizes the current session notes.
+- **`view notes`**: Displays saved session notes.
 
 ---
 
@@ -86,10 +86,7 @@ The right-hand side panels provide real-time hardware telemetry:
   - Automatically defaults to the safe `demo_sandbox/` folder.
   - **Strict Sandbox Jail**: If an attempt is made to attach files from external host directories (such as `C:\Windows`, personal Documents, or user profiles), Raphael will refuse access with:
     > *🔒 Demo Edition: Only files inside the demo_sandbox folder can be attached.*
-- **Microphone (`🎙`) Button**:
-  - If optional speech dependencies (`SpeechRecognition` and `PyAudio`) are present and configured, records voice commands.
-  - If hardware is not detected, provides an immediate, helpful message guiding you to type your query.
-- **Send (`➤`) Button & Enter Key**: Submits your query to the local Ollama model.
+- **Send (`➤`) Button & Enter Key**: Submits your typed command or question to Raphael / local Ollama model.
 - **Utility Buttons (`Clear`, `Copy`, `Export`)**: Allows clearing conversation history, copying the log to clipboard, or exporting the session transcript.
 
 ---

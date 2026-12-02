@@ -676,7 +676,7 @@ class RaphaelGUI:
                 ("🔍  Search",     "__search_prompt__", False),
                 ("📁  Files",      "show demo files",   False),
                 ("❓  Help",       "help",              False),
-                ("⚙  Settings",   "my facts",          False),
+                ("🧠  Memory",     "my facts",          False),
             ]
         else:
             nav_items = [
@@ -873,9 +873,10 @@ class RaphaelGUI:
             sys_hdr, text="🌀 System Status", font=ctk.CTkFont(size=11, weight="bold"),
             text_color="#f8fafc"
         ).pack(side="left")
-        ctk.CTkLabel(
-            sys_hdr, text=">", font=ctk.CTkFont(size=11), text_color="#64748b"
-        ).pack(side="right")
+        if not self.demo:
+            ctk.CTkLabel(
+                sys_hdr, text=">", font=ctk.CTkFont(size=11), text_color="#64748b"
+            ).pack(side="right")
 
         self.gauge_canvas = tk.Canvas(sys_card, height=75, bg=self.CARD_BG,
                                       highlightthickness=0, bd=0)
@@ -986,7 +987,7 @@ class RaphaelGUI:
                 ("search web",        "__search_prompt__"),
                 ("system status",     "system status"),
                 ("show demo files",   "show demo files"),
-                ("summarize note",    "view notes"),
+                ("view notes",        "view notes"),
             ]
         else:
             pop_chips = [
@@ -1064,24 +1065,28 @@ class RaphaelGUI:
         bot_inner = ctk.CTkFrame(bot_bar, fg_color="transparent")
         bot_inner.pack(fill="both", expand=True, padx=14, pady=12)
 
-        # Big Gold Mic button
-        self.mic_btn = ctk.CTkButton(
-            bot_inner, text="🎙", width=48, height=48,
-            fg_color="#1a1406", hover_color="#2b2009",
-            border_color="#f5a623", border_width=2,
-            text_color="#ffb800", font=ctk.CTkFont(size=18),
-            corner_radius=12, command=self._voice
-        )
-        self.mic_btn.pack(side="left", padx=(0, 10))
+        # Big Gold Mic button (hidden in Demo Edition since SR/PyAudio are omitted)
+        if not self.demo:
+            self.mic_btn = ctk.CTkButton(
+                bot_inner, text="🎙", width=48, height=48,
+                fg_color="#1a1406", hover_color="#2b2009",
+                border_color="#f5a623", border_width=2,
+                text_color="#ffb800", font=ctk.CTkFont(size=18),
+                corner_radius=12, command=self._voice
+            )
+            self.mic_btn.pack(side="left", padx=(0, 10))
+        else:
+            self.mic_btn = None
 
         # Rounded Command Entry with Attachment clip inside
         inp_box = ctk.CTkFrame(bot_inner, fg_color="#0a1024", border_color="#1a274a",
                                border_width=1, corner_radius=12)
         inp_box.pack(side="left", fill="both", expand=True, padx=(0, 10))
 
+        placeholder = "Type a command (e.g. 'help', 'system status', 'weather')..." if self.demo else "Type a command or say 'Hey Raphael'..."
         self.entry = ctk.CTkEntry(
             inp_box,
-            placeholder_text="Type a command or say 'Hey Raphael'...",
+            placeholder_text=placeholder,
             font=ctk.CTkFont(size=13),
             fg_color="transparent",
             border_width=0,
@@ -1864,6 +1869,8 @@ class RaphaelGUI:
             self._append("System", "Error: " + str(e))
 
     def _voice(self):
+        if self.demo or not getattr(self, "mic_btn", None):
+            return
         if self.is_locked:
             self.root.after(0, self._lock_ui)
             return

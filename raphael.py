@@ -148,15 +148,30 @@ except ImportError:
 
 import math, struct, wave
 from raphael_safety import RaphaelSafetyManager
-from raphael_skills_engine import RaphaelSkillSynthesizer
-from raphael_swarm import RaphaelSwarm
-from raphael_computer_use import RaphaelComputerUse
-from raphael_knowledge_graph import RaphaelKnowledgeGraph
+try:
+    from raphael_skills_engine import RaphaelSkillSynthesizer
+except Exception:
+    RaphaelSkillSynthesizer = None
+try:
+    from raphael_swarm import RaphaelSwarm
+except Exception:
+    RaphaelSwarm = None
+try:
+    from raphael_computer_use import RaphaelComputerUse
+except Exception:
+    RaphaelComputerUse = None
+try:
+    from raphael_knowledge_graph import RaphaelKnowledgeGraph
+except Exception:
+    RaphaelKnowledgeGraph = None
 try:
     from raphael_web_dashboard import RaphaelWebDashboard
 except Exception:
     RaphaelWebDashboard = None
-from raphael_disk_hunter import RaphaelDiskHunter
+try:
+    from raphael_disk_hunter import RaphaelDiskHunter
+except Exception:
+    RaphaelDiskHunter = None
 from raphael_tools import RaphaelToolRegistry
 
 # ── Constants ──────────────────────────────────────────────────────────────────
@@ -507,11 +522,11 @@ class Raphael:
         self._pending_skill_approval = None
 
         if not self.demo_mode:
-            self.skills_engine    = RaphaelSkillSynthesizer(self.safety_manager, self.ai_chat)
-            self.swarm            = RaphaelSwarm(self.safety_manager, self.ai_chat)
-            self.computer_use     = RaphaelComputerUse(self.safety_manager, speak_func=self.speak)
-            self.knowledge_graph  = RaphaelKnowledgeGraph(self.safety_manager)
-            self.disk_hunter      = RaphaelDiskHunter(self.safety_manager, speak_func=self.speak, alert_callback=self._print)
+            self.skills_engine    = RaphaelSkillSynthesizer(self.safety_manager, self.ai_chat) if RaphaelSkillSynthesizer else None
+            self.swarm            = RaphaelSwarm(self.safety_manager, self.ai_chat) if RaphaelSwarm else None
+            self.computer_use     = RaphaelComputerUse(self.safety_manager, speak_func=self.speak) if RaphaelComputerUse else None
+            self.knowledge_graph  = RaphaelKnowledgeGraph(self.safety_manager) if RaphaelKnowledgeGraph else None
+            self.disk_hunter      = RaphaelDiskHunter(self.safety_manager, speak_func=self.speak, alert_callback=self._print) if RaphaelDiskHunter else None
             self._register_default_tools()
             if RaphaelWebDashboard is not None:
                 self.web_dashboard = RaphaelWebDashboard(self, self.safety_manager, port=8765, open_access=True)
@@ -1668,10 +1683,30 @@ class Raphael:
     def suggest_something(self):
         """
         Proactively analyzes system status, storage clutter, and capabilities
-        to provide a high-value contextual suggestion for Jay.
+        to provide a high-value contextual suggestion.
         """
         name = self.memory.get("user_name") or ("friend" if getattr(self, "demo_mode", False) else "Jay")
         suggestions = []
+
+        if getattr(self, "demo_mode", False):
+            try:
+                if PSUTIL_AVAILABLE:
+                    ram = psutil.virtual_memory().percent
+                    if ram > 65:
+                        suggestions.append(f"RAM is currently running at {ram}%. Try 'free up ram' to optimize working memory.")
+            except Exception:
+                pass
+            suggestions.extend([
+                "Want to research a topic in depth? Try 'deep research artificial intelligence' to generate a full report in the Research Vault.",
+                "Try 'show demo files' or 'summarize file welcome.txt' to test safe sandbox file reading and AI summarization.",
+                "Try 'system status' for an instant real-time diagnostic of your CPU, RAM, Disk, and Battery.",
+                "Try 'news' or 'weather' for real-time live headlines and forecasts.",
+                "Try 'save note [your text]' and 'view notes' to store persistent local notes, or 'explain quantum computing' for offline Ollama AI.",
+            ])
+            import random
+            picked = random.choice(suggestions)
+            return f"💡 Raphael's Suggestion for you, {name}:\n{picked}"
+
         try:
             if PSUTIL_AVAILABLE:
                 ram = psutil.virtual_memory().percent
@@ -1876,6 +1911,8 @@ class Raphael:
     def recall_facts(self):
         facts = self.memory.get("facts", {})
         if not facts:
+            if getattr(self, "demo_mode", False):
+                return "No custom facts stored yet. Try: 'remember that my favorite language is Python' or 'my name is Alex'."
             return "No custom facts or preferences stored yet."
         lines = [f"● {k.capitalize()}: {v}" for k, v in facts.items()]
         return "Stored Facts & Preferences:\n" + "\n".join(lines)
@@ -2531,23 +2568,78 @@ class Raphael:
 
         # ── Demo Edition Strict Gate ──────────────────────────────────────────
         if getattr(self, "demo_mode", False):
+            _DEMO_UNAVAILABLE = "This feature is only in the Full Edition. Type 'help' to see all working Demo commands."
             # Block desktop app launching
             if any(t.startswith(p) for p in ["open ", "launch ", "start "]):
                 target = t.split(" ", 1)[1].strip()
-                if not any(target == w for w in ["web", "browser", "vitals", "memory"]):
-                    return "This command is not available in the Demo Edition. Type 'help' to see all working commands."
-            # Block command-line / script execution
-            if any(t.startswith(p) for p in ["run ", "exec ", "execute ", "cmd ", "powershell ", "terminal ", "shell "]):
-                return "This command is not available in the Demo Edition. Type 'help' to see all working commands."
-            # Block system cleaning and file deletion
-            if any(k in t for k in ["clean temp", "clear temp", "clean disk", "empty recycle", "delete file", "delete folder", "wipe disk", "delete path"]):
-                return "This command is not available in the Demo Edition. Type 'help' to see all working commands."
-            # Block computer control / mouse / keyboard automation
-            if any(k in t for k in ["take screenshot", "move mouse", "click", "type text", "computer use", "press key", "capture screen"]):
-                return "This command is not available in the Demo Edition. Type 'help' to see all working commands."
-            # Block custom skill synthesis and swarm
-            if any(t.startswith(p) for p in ["evolve", "create skill", "learn skill", "swarm "]):
-                return "This command is not available in the Demo Edition. Type 'help' to see all working commands."
+                if not any(target == w for w in ["web", "browser", "vitals", "memory", "research", "research vault"]) and not any(target.startswith(s) for s in BROWSER_URLS):
+                    return _DEMO_UNAVAILABLE
+            # Block command-line, compilation, pip install, process kill, and power commands
+            if any(t.startswith(p) for p in [
+                "run ", "exec ", "execute ", "cmd ", "powershell ", "terminal ", "shell ",
+                "compile", "install ", "kill ", "mkdir", "create folder", "delete", "remove ",
+                "build code", "create script", "code agent", "build app", "write program", "create code",
+            ]):
+                return _DEMO_UNAVAILABLE
+            # Block system cleaners, disk hunter, and host file organizers
+            if any(k in t for k in [
+                "clean temp", "clear temp", "clean system", "temp files",
+                "empty recycle", "clean recycle", "empty trash", "wipe disk",
+                "show heavy processes", "heavy processes", "top cpu", "top ram", "process list",
+                "organize my files", "organize files", "organize folder", "sort files",
+                "organize downloads", "clean downloads", "sort downloads",
+                "organize desktop", "clean desktop", "sort desktop",
+                "scan disk", "hunt disk", "find duplicates", "disk bloat", "duplicate hunter",
+                "scan bloat", "disk hunter", "disk report", "approve clean", "clean bloat",
+                "clean disk", "clean duplicates", "confirm clean", "delete bloat", "cancel clean", "abort clean",
+            ]):
+                return _DEMO_UNAVAILABLE
+            # Block computer control, OCR, wake word, media keys, and active window
+            if any(k in t for k in [
+                "take screenshot", "move mouse", "left click", "right click", "double click",
+                "type text", "computer use", "press key", "capture screen", "read my screen", "read screen",
+                "explain my screen", "explain screen", "what is on my screen", "summarize screen", "scan screen",
+                "operate:", "do on pc:", "control pc:", "scroll down", "scroll up", "show desktop",
+                "lock pc", "lock computer", "close window", "close app", "active window", "current window", "what window am i on",
+                "enable wake word", "start wake word", "wake word",
+            ]) or re.match(r"^(?:type|press)\s+", t) or t.startswith("youtube ") or t in [
+                "click", "ocr", "play", "pause", "resume", "stop", "next", "prev", "skip", "mute", "unmute",
+                "volume up", "volume down", "louder", "quieter", "desktop",
+            ] or any(k in t for k in [
+                "next song", "previous song", "play music", "pause music", "stop music", "resume music",
+                "skip song", "play song", "next track", "prev track", "media play", "media pause",
+                "turn up volume", "turn down volume",
+            ]):
+                return _DEMO_UNAVAILABLE
+            # Block custom skill synthesis, swarm, knowledge graph, mobile remote, autostart, scheduler, news alerts
+            if any(t.startswith(p) for p in [
+                "evolve", "create skill", "learn skill", "add skill", "teach skill",
+                "improve skill", "update skill", "upgrade skill", "approve skill",
+                "reject skill", "discard skill", "cancel skill", "rollback skill", "use skill", "run skill",
+                "swarm", "collaborate on", "multi agent",
+                "graph search", "graph stats", "graph status", "graph delete", "remember relation",
+                "load document", "index file", "learn file",
+                "add news source", "add source", "set news alert", "news alert", "notify me about",
+                "draft email", "write email", "create email",
+            ]) or re.match(
+                r"^(?:schedule\s+(?:daily|file)|(?:monitor|track|alert me about|watch)\s+.+\s+every\s+\d+)\b", t
+            ) or any(k in t for k in [
+                "list skills", "show skills", "my skills", "evolved skills",
+                "knowledge graph", "enable mobile", "pair mobile", "mobile companion",
+                "mobile dashboard", "connect phone", "connect my phone", "phone connect",
+                "autostart", "start with windows",
+                "view schedule", "show schedule", "list schedule", "my schedules",
+                "list news sources", "news sources", "show news sources", "my news sources", "show sources",
+                "list news alerts", "my news alerts", "show news alerts",
+                "restart pc", "reboot pc", "restart computer", "restart laptop", "reboot laptop",
+                "confirm shutdown", "yes shutdown", "yes shut down", "confirm restart", "yes restart", "yes reboot",
+            ]):
+                return _DEMO_UNAVAILABLE
+            # Route directory listing safely to demo_sandbox
+            if re.match(r"^(?:list files?|ls|dir)(?:\s+.*)?$", t):
+                if hasattr(self, "demo_list_files"):
+                    return self.demo_list_files()
+                return _DEMO_UNAVAILABLE
 
         # ── 0. Tool Registry Approvals & Inspection ────────────────────────────
         m = re.match(r"^confirm action\s+(appr_\w+)$", t)
@@ -3239,9 +3331,13 @@ class Raphael:
                 "  weather [city]              real-time weather forecast\n"
                 "  news                        live headlines via DuckDuckGo\n"
                 "  system status               live CPU, RAM, Disk, and Battery vitals\n"
-                "  search [query]              real-time web search\n"
-                "  search wikipedia for [X]    instant encyclopedia summary\n"
+                "  search [query]              browser web search\n"
+                "  search wikipedia for [X]    open Wikipedia lookup\n"
+                "  ask [query]                 text-only web search summary\n"
+                "  deep research [topic]       multi-source AI report in Research Vault\n"
+                "  summarize url [url]         AI summary of any webpage\n"
                 "  explain [concept]           AI explanation via local Ollama LLM\n"
+                "  suggest something           proactive demo capability suggestions\n"
                 "  read clipboard              display current copied clipboard text\n"
                 "  summarize clipboard         AI summary of copied clipboard text\n"
                 "  save note [text]            save note to persistent storage\n"
@@ -3251,7 +3347,9 @@ class Raphael:
                 "  summarize file [filename]   AI summarize a file inside demo_sandbox/\n"
                 "  free up ram                 memory optimization & garbage collection\n"
                 "  my name is [name]           remember your name in local memory\n"
-                "  switch to japanese          change voice language\n"
+                "  remember that [X] is [Y]    save a personal fact to memory\n"
+                "  my facts                    view saved memory facts\n"
+                "  switch to [language]        change voice language (e.g. japanese)\n"
                 "  [A] then [B]                multi-step chained commands\n"
                 "  exit / quit                 close Raphael"
             )
