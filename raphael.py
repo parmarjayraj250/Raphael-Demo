@@ -1818,7 +1818,7 @@ class Raphael:
                 f"You are a concise research analyst. Summarize the key points, findings, "
                 f"and important takeaways from this article in clear bullet points:\n\n{text[:7000]}"
             )
-            summary = self.ai_chat(prompt)
+            summary = self.ai_chat(prompt, save_history=False)
             try:
                 os.makedirs(RESEARCH_DIR, exist_ok=True)
                 ts = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -2049,7 +2049,7 @@ class Raphael:
                 f"Do NOT cut off or leave out details.\n\n"
                 f"Sources:\n{raw_context}"
             )
-            report_content = self.ai_chat(synth_prompt, task_type="research")
+            report_content = self.ai_chat(synth_prompt, task_type="research", save_history=False)
         except Exception:
             pass
 
@@ -2063,7 +2063,7 @@ class Raphael:
                 f"(4 to 6 complete sentences) covering the overview, key takeaways, and applications so the user hears the complete story. "
                 f"Do not use markdown symbols or abbreviate.\n\nReport:\n{report_content[:3000]}"
             )
-            spoken_summary = self.ai_chat(spoken_prompt, task_type="research")
+            spoken_summary = self.ai_chat(spoken_prompt, task_type="research", save_history=False)
         except Exception:
             pass
 
@@ -3308,7 +3308,7 @@ class Raphael:
             return self.web_search(m.group(1))
 
         # Explain / define
-        m = re.match(r"^(?:explain|what is|how does|define|teach me)\s+(.+)$", t)
+        m = re.match(r"^(?:explain(?:\s+to\s+me|\s+me)?(?:\s+about)?|what is|what are|how does|define|teach me(?:\s+about)?)\s+(.+)$", t)
         if m:
             return self.ai_chat("Explain concisely: " + m.group(1), is_voice=is_voice)
 

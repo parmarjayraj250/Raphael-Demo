@@ -982,7 +982,7 @@ class RaphaelGUI:
 
         if self.demo:
             pop_chips = [
-                ("explain concept",   "explain neuromorphic computing"),
+                ("explain concept",   "__explain_prompt__"),
                 ("deep research",     "__research__"),
                 ("search web",        "__search_prompt__"),
                 ("system status",     "system status"),
@@ -1735,7 +1735,7 @@ class RaphaelGUI:
                         "You are a research analyst. Summarize the following content in clear bullet points, "
                         f"highlighting key facts, takeaways, and action items:\n\n{clip_text[:7000]}"
                     )
-                    summary = self.engine.ai_chat(prompt)
+                    summary = self.engine.ai_chat(prompt, save_history=False)
                     os.makedirs(RESEARCH_DIR, exist_ok=True)
                     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
                     fn = f"summary_clipboard_{ts}.md"
@@ -1834,7 +1834,19 @@ class RaphaelGUI:
             if not q:
                 self._append("System", "Type your search query in the bottom input box first.")
                 return
+            self.entry.delete(0, "end")
             cmd = "search " + q
+        if cmd == "__explain_prompt__":
+            q = self.entry.get().strip()
+            if q:
+                self.entry.delete(0, "end")
+                low = q.lower()
+                if any(low.startswith(p) for p in ("explain ", "what is ", "what are ", "how does ", "define ", "teach me ")):
+                    cmd = q
+                else:
+                    cmd = "explain " + q
+            else:
+                cmd = "explain neuromorphic computing"
         if cmd == "__research__":
             typed_topic = self.entry.get().strip()
             topic = typed_topic or "Artificial Intelligence Trends"
