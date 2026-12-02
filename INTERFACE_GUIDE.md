@@ -33,11 +33,11 @@ This guide provides a comprehensive breakdown of every button, chip, and interac
 
 Located immediately below your personalized greeting:
 
-- **`💡 Suggest something`**: Asks the local Ollama LLM to propose creative ideas, productivity tips, or coding projects.
-- **`📊 System Vitals`**: Performs an instant hardware check across CPU, RAM, and battery state.
-- **`📁 Demo Sandbox`**: Inspects files inside `demo_sandbox/` without exposing any host directories.
-- **`🔍 Search the web`**: Queries DuckDuckGo for live facts, current events, or documentation.
-- **`🧠 Wikipedia`**: Queries Wikipedia directly for factual encyclopedic summaries (e.g., historical figures, scientific concepts).
+- **`💡 Suggest something`**: Gives proactive suggestions strictly tailored to working Demo Edition commands.
+- **`📊 System Vitals`**: Performs an instant hardware check across CPU, RAM, Disk, and Battery.
+- **`📁 Demo Sandbox`**: Lists files inside `demo_sandbox/` without exposing any host directories.
+- **`🔍 Search the web`**: Takes the query typed in the bottom input box and opens a live Google search.
+- **`🧠 Wikipedia`**: Opens Wikipedia to search encyclopedic summaries (e.g., Artificial Intelligence).
 
 ---
 
@@ -59,8 +59,8 @@ A row of 7 one-click cards for essential tasks:
 
 One-click command shortcuts for rapid testing:
 
-- **`explain concept`**: Prompts the AI model to explain complex topics (e.g., *neuromorphic computing*).
-- **`deep research`**: Initiates a multi-step structured research inquiry.
+- **`explain concept`**: Explains whatever topic you typed in the bottom box via local Ollama (or explains *neuromorphic computing* if the box is empty).
+- **`deep research`**: Opens the Research Vault and automatically starts multi-source research on your typed topic (or *Artificial Intelligence Trends* if empty).
 - **`search web`**: Triggers live web search mode.
 - **`system status`**: Instant telemetry diagnostics readout.
 - **`show demo files`**: Safe listing of items in the isolated workspace.
