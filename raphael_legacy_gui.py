@@ -1305,16 +1305,20 @@ class RaphaelGUI:
         self.engine.speak("Security clearance granted. Celestial Edge online.")
 
     # ── Actions ────────────────────────────────────────────────────────────────
-    def _open_research_vault(self, initial_topic=None):
+    def _open_research_vault(self, initial_topic=None, auto_start=False):
         """Native In-App Celestial Research, Deep Search & Summary Vault."""
         if hasattr(self, "_research_win") and self._research_win is not None:
             try:
                 if self._research_win.winfo_exists():
                     self._research_win.lift()
                     self._research_win.focus_force()
-                    if initial_topic and hasattr(self, "_vault_entry") and self._vault_entry:
-                        self._vault_entry.delete(0, "end")
-                        self._vault_entry.insert(0, initial_topic)
+                    if hasattr(self, "_vault_entry") and self._vault_entry:
+                        if initial_topic:
+                            self._vault_entry.delete(0, "end")
+                            self._vault_entry.insert(0, initial_topic)
+                        self._vault_entry.focus_set()
+                        if auto_start and initial_topic and callable(getattr(self, "_vault_trigger_research", None)):
+                            self._research_win.after(150, self._vault_trigger_research)
                     return
             except Exception:
                 pass
@@ -1647,10 +1651,14 @@ class RaphaelGUI:
                     latest = files[0] if files else None
 
                     def _ui_done():
-                        status_lbl.configure(text=f"✅ Deep research complete on '{topic}'! Indexed to vector memory.", text_color="#22c55e")
                         res_btn.configure(state="normal")
                         sum_btn.configure(state="normal")
                         clip_btn.configure(state="normal")
+                        if res and "research failed" in str(res).lower():
+                            status_lbl.configure(text=f"⚠️ {res}", text_color="#fbbf24")
+                            self._append("Raphael", str(res))
+                            return
+                        status_lbl.configure(text=f"✅ Deep research complete on '{topic}'!", text_color="#22c55e")
                         _refresh_list()
                         if latest:
                             _load_report(latest)
@@ -1756,6 +1764,8 @@ class RaphaelGUI:
 
             threading.Thread(target=_worker, daemon=True).start()
 
+        self._vault_trigger_research = _trigger_deep_research
+
         # Connect Buttons
         res_btn = ctk.CTkButton(
             btn_box, text="🔬 Deep Research", width=120, height=30,
@@ -1797,6 +1807,9 @@ class RaphaelGUI:
             _load_report(files[0])
 
         vault.after(100, vault.lift)
+        vault.after(150, vault_entry.focus_set)
+        if auto_start and initial_topic:
+            vault.after(250, _trigger_deep_research)
 
     def _quick(self, cmd):
         if cmd == "__research_vault__":
@@ -1823,10 +1836,13 @@ class RaphaelGUI:
                 return
             cmd = "search " + q
         if cmd == "__research__":
-            topic = self.entry.get().strip()
-            self._open_research_vault(initial_topic=topic)
-            if topic:
-                self._append("System", f"Opening Research Vault for: '{topic}'")
+            typed_topic = self.entry.get().strip()
+            topic = typed_topic or "Artificial Intelligence Trends"
+            if typed_topic:
+                self.entry.delete(0, "end")
+            self._append("You", f"deep research {topic}")
+            self._add_recent_event(f"deep research {topic}")
+            self._open_research_vault(initial_topic=topic, auto_start=True)
             return
         if cmd == "__open_app_dialog__":
             self._append("System", "Type or say 'open [app]' (e.g. 'open notepad', 'open vs code', 'open calculator').")
